@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}IjazahChain - Verifikasi Keaslian Ijazah Blockchain{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="{{ url_for('dashboard') }}" class="brand">
+        <div class="brand-badge">IC</div>
+        <div>
+          <div class="brand-title">IjazahChain</div>
+          <div class="brand-sub">Sistem Keaslian Ijazah Berbasis Blockchain</div>
+        </div>
+      </a>
+      <nav class="nav">
+        <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">Dashboard</a>
+        <a href="{{ url_for('terbitkan') }}" class="{{ 'active' if request.endpoint == 'terbitkan' else '' }}">Terbitkan Ijazah</a>
+        <a href="{{ url_for('verifikasi') }}" class="{{ 'active' if request.endpoint == 'verifikasi' else '' }}">Verifikasi Ijazah</a>
+        <a href="{{ url_for('explorer') }}" class="{{ 'active' if request.endpoint == 'explorer' else '' }}">Explorer &amp; Validasi</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    IjazahChain &bull; Pengamanan Data Ijazah Menggunakan SHA-256 Hash Chaining, Proof of Work, dan ECDSA Digital Signature
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

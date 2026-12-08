@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Verifikasi Ijazah - IjazahChain{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Verifikasi Keaslian Ijazah</h1>
+    <p>Publik atau HRD dapat mengecek keaslian ijazah melalui Nomor Ijazah/NIM atau mengunggah file PDF/dokumen ijazah untuk mencocokkan hash SHA-256.</p>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:22px;">
+  <div class="tabs">
+    <button type="button" class="tab-btn {{ 'active' if mode != 'file' else '' }}" onclick="switchTab('nomor')">1. Cek via Nomor Ijazah / NIM</button>
+    <button type="button" class="tab-btn {{ 'active' if mode == 'file' else '' }}" onclick="switchTab('file')">2. Cek Keaslian File Dokumen (SHA-256)</button>
+  </div>
+
+  <div id="tab-nomor" style="display: {{ 'none' if mode == 'file' else 'block' }};">
+    <form method="POST">
+      <input type="hidden" name="mode" value="nomor" />
+      <div class="form-group">
+        <label for="query">Masukkan Nomor Ijazah atau NIM</label>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <input id="query" name="query" type="text" class="form-control" style="flex:1; min-width:240px;" value="{{ query }}" placeholder="Contoh: IJZ-2026-001 atau 202210370311001" required />
+          <button type="submit" class="btn btn-primary">Verifikasi Sekarang</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <div id="tab-file" style="display: {{ 'block' if mode == 'file' else 'none' }};">
+    <form method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="mode" value="file" />
+      <div class="form-group">
+        <label for="file_ijazah">Unggah File Ijazah (PDF / PNG / Dokumen)</label>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <input id="file_ijazah" name="file_ijazah" type="file" class="form-control" style="flex:1; min-width:240px;" required />
+          <button type="submit" class="btn btn-primary">Hitung SHA-256 &amp; Verifikasi</button>
+        </div>
+        <small style="color:var(--muted);">Jika file pernah diedit 1 piksel atau 1 huruf saja, hash SHA-256 berubah total dan tidak akan cocok dengan blockchain.</small>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if uploaded_info %}
+<div class="card" style="margin-bottom:20px;">
+  <h3>Hasil Sidik Jari File yang Diunggah</h3>
+  <p style="font-size:14px; margin-bottom:8px;">Nama File: <strong>{{ uploaded_info.filename }}</strong> ({{ uploaded_info.size_kb }} KB)</p>
+  <div class="hash-box">SHA-256 File: {{ uploaded_info.sha256 }}</div>
+</div>
+{% endif %}
+
+{% if searched %}
+  {% if not result %}
+    <div class="alert alert-danger">
+      <strong>IJAZAH TIDAK DITEMUKAN / TIDAK TERDAFTAR!</strong><br />
+      Data atau file yang Anda masukkan tidak cocok dengan catatan ijazah mana pun di dalam blockchain.
+    </div>
+  {% else %}
+    {% set blk = result.block %}
+    {% set bv = result.block_validation %}
+    {% if result.chain_valid and bv.valid %}
+      <div class="status-banner valid">
+        <div>
+          <h2>IJAZAH ASLI &amp; TERVERIFIKASI VALID</h2>
+          <p>Data ditemukan pada Blok #{{ blk.index }}. Seluruh rantai blockchain utuh, hash SHA-256 cocok, dan tanda tangan digital ECDSA sah.</p>
+        </div>
+        <span class="badge badge-valid">TERVERIFIKASI ASLI</span>
+      </div>
+    {% else %}
+      <div class="status-banner invalid">
+        <div>
+          <h2>PERINGATAN: DATA IJAZAH TERINDIKASI DIMANIPULASI!</h2>
+          <p>Data ditemukan di Blok #{{ blk.index }}, namun validasi keamanan blockchain GAGAL! Data atau rantai blok telah diubah secara ilegal.</p>
+        </div>
+        <a href="{{ url_for('explorer') }}" class="btn btn-danger">Audit di Explorer</a>
+      </div>
+    {% endif %}
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Rincian Data Ijazah</h3>
+        <table>
+          <tbody>
+            <tr><th>Nomor Ijazah</th><td class="mono"><strong>{{ blk.data.nomor_ijazah }}</strong></td></tr>
+            <tr><th>NIM</th><td class="mono">{{ blk.data.nim }}</td></tr>
+            <tr><th>Nama Lulusan</th><td><strong>{{ blk.data.nama }}</strong></td></tr>
+            <tr><th>Fakultas</th><td>{{ blk.data.fakultas }}</td></tr>
+            <tr><th>Program Studi</th><td>{{ blk.data.prodi }}</td></tr>
+            <tr><th>IPK</th><td>{{ blk.data.ipk }}</td></tr>
+            <tr><th>Tanggal Lulus</th><td>{{ blk.data.tanggal_lulus }}</td></tr>
+          </tbody>
+        </table>
+        {% if blk.data.file_name %}
+        <div style="margin-top:14px;">
+          <a href="{{ url_for('download_certificate', filename=blk.data.file_name) }}" target="_blank" class="btn btn-success btn-sm">Download / Lihat PDF Ijazah Asli</a>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="card">
+        <h3>Bukti Kriptografi Blockchain (Blok #{{ blk.index }})</h3>
+        <div class="checks-row">
+          <span class="badge {{ 'badge-valid' if bv.hash_match else 'badge-invalid' }}">Hash Blok: {{ 'COCOK' if bv.hash_match else 'BERUBAH' }}</span>
+          <span class="badge {{ 'badge-valid' if bv.signature_valid else 'badge-invalid' }}">Signature ECDSA: {{ 'SAH' if bv.signature_valid else 'TIDAK SAH' }}</span>
+          <span class="badge {{ 'badge-valid' if bv.link_valid else 'badge-invalid' }}">Rantai Blok: {{ 'TERHUBUNG' if bv.link_valid else 'PUTUS' }}</span>
+          <span class="badge {{ 'badge-valid' if result.chain_valid else 'badge-invalid' }}">Integritas Global: {{ 'VALID' if result.chain_valid else 'RUSAK' }}</span>
+        </div>
+
+        <div class="form-group">
+          <label>Timestamp Pencatatan</label>
+          <div class="mono">{{ blk.timestamp }} (Nonce PoW: {{ blk.nonce }})</div>
+        </div>
+        <div class="form-group">
+          <label>Hash Blok Tercatat</label>
+          <div class="hash-box">{{ bv.stored_hash }}</div>
+        </div>
+        <div class="form-group">
+          <label>Hash Blok Hasil Hitung Ulang</label>
+          <div class="hash-box">{{ bv.recalculated_hash }}</div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>SHA-256 Dokumen Ijazah di Blockchain</label>
+          <div class="hash-box">{{ blk.data.file_hash }}</div>
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function switchTab(target) {
+  document.getElementById('tab-nomor').style.display = target === 'nomor' ? 'block' : 'none';
+  document.getElementById('tab-file').style.display = target === 'file' ? 'block' : 'none';
+  const btns = document.querySelectorAll('.tab-btn');
+  btns[0].classList.toggle('active', target === 'nomor');
+  btns[1].classList.toggle('active', target === 'file');
+}
+</script>
+{% endblock %}

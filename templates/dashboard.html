@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - IjazahChain{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Dashboard Sistem Verifikasi Ijazah</h1>
+    <p>Ringkasan status rantai blockchain, daftar ijazah tercatat, dan cek integritas data.</p>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a href="{{ url_for('terbitkan') }}" class="btn btn-primary">+ Terbitkan Ijazah Baru</a>
+    <a href="{{ url_for('explorer') }}" class="btn btn-navy">Uji Validasi &amp; Tamper</a>
+  </div>
+</div>
+
+{% if validation.is_valid %}
+<div class="status-banner valid">
+  <div>
+    <h2>STATUS BLOCKCHAIN: VALID &amp; TERVERIFIKASI</h2>
+    <p>Seluruh {{ validation.total_blocks }} blok lolos uji integritas SHA-256, keterkaitan rantai, Proof of Work, dan tanda tangan digital ECDSA. Terakhir diperiksa: {{ validation.checked_at }}.</p>
+  </div>
+  <span class="badge badge-valid">100% AMAN</span>
+</div>
+{% else %}
+<div class="status-banner invalid">
+  <div>
+    <h2>PERINGATAN: TERDETEKSI MANIPULASI DATA!</h2>
+    <p>Sistem mendeteksi ketidaksesuaian pada Blok #{{ validation.corrupted_blocks | join(', #') }}. Segera periksa di halaman Explorer &amp; Validasi!</p>
+  </div>
+  <a href="{{ url_for('explorer') }}" class="btn btn-danger">Lihat Detail Manipulasi</a>
+</div>
+{% endif %}
+
+<div class="grid-4">
+  <div class="card">
+    <div class="stat-label">Total Ijazah Tercatat</div>
+    <div class="stat-value">{{ ijazah_blocks | length }}</div>
+    <div class="stat-sub">Tersimpan permanen di blockchain</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Jumlah Blok Rantai</div>
+    <div class="stat-value">{{ validation.total_blocks }}</div>
+    <div class="stat-sub">Termasuk Blok #0 (Genesis Block)</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Metode Pengamanan</div>
+    <div class="stat-value" style="font-size:21px; padding-top:4px;">SHA-256 + ECDSA</div>
+    <div class="stat-sub">PoW Difficulty: {{ difficulty }} (prefix {{ "0" * difficulty }})</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">Status Integritas</div>
+    <div class="stat-value" style="font-size:22px; padding-top:4px; color: {{ '#065f46' if validation.is_valid else '#991b1b' }};">
+      {{ 'VALID' if validation.is_valid else 'RUSAK / TAMPERED' }}
+    </div>
+    <div class="stat-sub">Blok bermasalah: {{ validation.corrupted_blocks | length }}</div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:22px;">
+  <h3>Cara Kerja Pengamanan Ijazah pada Blockchain</h3>
+  <div class="steps-list">
+    <div class="step-item">
+      <div class="step-num">1</div>
+      <strong>Penerbitan &amp; Hashing File</strong>
+      <p style="font-size:13.5px; color:var(--muted); margin-top:4px;">Admin menginput data lulusan dan file PDF ijazah dihitung sidik jari digitalnya menggunakan SHA-256.</p>
+    </div>
+    <div class="step-item">
+      <div class="step-num">2</div>
+      <strong>Digital Signature (ECDSA)</strong>
+      <p style="font-size:13.5px; color:var(--muted); margin-top:4px;">Data ditandatangani dengan Private Key universitas agar tidak bisa dipalsukan pihak luar.</p>
+    </div>
+    <div class="step-item">
+      <div class="step-num">3</div>
+      <strong>Mining &amp; Hash Chaining</strong>
+      <p style="font-size:13.5px; color:var(--muted); margin-top:4px;">Blok baru ditambang (Proof of Work) dan dihubungkan ke hash blok sebelumnya.</p>
+    </div>
+    <div class="step-item">
+      <div class="step-num">4</div>
+      <strong>Validasi &amp; Deteksi Tamper</strong>
+      <p style="font-size:13.5px; color:var(--muted); margin-top:4px;">Jika ada 1 karakter data atau file diubah secara ilegal, hash berubah dan rantai langsung terdeteksi tidak valid.</p>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>Daftar Ijazah Terbaru di Blockchain</h3>
+    {% if ijazah_blocks %}
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Blok</th>
+            <th>No. Ijazah</th>
+            <th>Nama &amp; NIM</th>
+            <th>Prodi (IPK)</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for blk in ijazah_blocks %}
+          <tr>
+            <td><span class="badge badge-info">#{{ blk.index }}</span></td>
+            <td class="mono">{{ blk.data.nomor_ijazah }}</td>
+            <td>
+              <strong>{{ blk.data.nama }}</strong><br />
+              <span style="font-size:12.5px; color:var(--muted);">NIM: {{ blk.data.nim }}</span>
+            </td>
+            <td>{{ blk.data.prodi }} ({{ blk.data.ipk }})</td>
+            <td style="white-space:nowrap;">
+              <a href="{{ url_for('verifikasi', q=blk.data.nomor_ijazah) }}" class="btn btn-outline btn-sm">Cek</a>
+              {% if blk.data.file_name %}
+              <a href="{{ url_for('download_certificate', filename=blk.data.file_name) }}" target="_blank" class="btn btn-primary btn-sm">PDF</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p style="color:var(--muted);">Belum ada ijazah yang diterbitkan.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3>Verifikasi Cepat &amp; Public Key Universitas</h3>
+    <form action="{{ url_for('verifikasi') }}" method="GET" style="margin-bottom:18px;">
+      <div class="form-group">
+        <label for="quick-q">Masukkan Nomor Ijazah atau NIM</label>
+        <div style="display:flex; gap:8px;">
+          <input id="quick-q" type="text" name="q" class="form-control" placeholder="Contoh: IJZ-2026-001" required />
+          <button type="submit" class="btn btn-primary">Verifikasi</button>
+        </div>
+      </div>
+    </form>
+
+    <div class="form-group" style="margin-bottom:0;">
+      <label>Public Key ECDSA Penerbit (SECP256R1)</label>
+      <pre class="hash-box" style="max-height:170px; overflow:auto; white-space:pre-wrap;">{{ public_key_preview }}</pre>
+      <p style="font-size:12.5px; color:var(--muted); margin-top:6px;">Public Key ini dipakai siapa saja untuk memvalidasi tanda tangan digital setiap blok ijazah.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

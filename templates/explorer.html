@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}Explorer &amp; Validasi - IjazahChain{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Blockchain Explorer, Validasi &amp; Deteksi Perubahan Data</h1>
+    <p>Inspeksi seluruh rantai blok, jalankan validasi kriptografi, dan simulasikan serangan perubahan data secara ilegal (tampering).</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="{{ url_for('explorer') }}" class="btn btn-primary">Jalankan Validasi Penuh</a>
+    <form action="{{ url_for('api_restore') }}" method="POST" style="display:inline;">
+      <button type="submit" class="btn btn-success">Pulihkan Snapshot Valid</button>
+    </form>
+    <form action="{{ url_for('api_reset') }}" method="POST" style="display:inline;">
+      <button type="submit" class="btn btn-outline">Reset Data Demo</button>
+    </form>
+  </div>
+</div>
+
+{% if validation.is_valid %}
+<div class="status-banner valid">
+  <div>
+    <h2>HASIL VALIDASI: SELURUH RANTAI VALID ({{ validation.total_blocks }} BLOK)</h2>
+    <p>Tidak ditemukan perubahan data. Setiap hash blok, <code>previous_hash</code>, Proof of Work (<code>000...</code>), dan tanda tangan ECDSA cocok 100%.</p>
+  </div>
+  <span class="badge badge-valid">INTEGRITAS TERJAGA</span>
+</div>
+{% else %}
+<div class="status-banner invalid">
+  <div>
+    <h2>DETEKSI PERUBAHAN DATA: RANTAI BLOCKCHAIN TIDAK VALID!</h2>
+    <p>Ditemukan manipulasi pada <strong>{{ validation.corrupted_blocks | length }} blok</strong> (Blok #{{ validation.corrupted_blocks | join(', #') }}). Klik <strong>Pulihkan Snapshot Valid</strong> jika ingin mengembalikan data asli setelah demo.</p>
+  </div>
+  <span class="badge badge-invalid">MANIPULASI TERDETEKSI</span>
+</div>
+{% endif %}
+
+<div class="alert alert-warn">
+  <strong>Cara Demo Deteksi Perubahan Data:</strong> Klik tombol <strong>"Simulasi Ubah Data (Tamper)"</strong> pada salah satu blok ijazah (mis. ubah IPK atau Nama Mahasiswa), atau edit manual file <span class="mono">{{ chain_file_path }}</span> lalu muat ulang halaman ini. Sistem akan langsung mendeteksi blok yang dimanipulasi beserta perbandingan hash-nya.
+</div>
+
+<div class="card" style="margin-bottom:22px;">
+  <h3>Ringkasan Audit Seluruh Blok</h3>
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Blok</th>
+          <th>Jenis / Identitas</th>
+          <th>Hash Blok</th>
+          <th>Integritas</th>
+          <th>Link</th>
+          <th>Signature</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in blocks_with_status %}
+          {% set blk = item.block %}
+          {% set rep = item.report %}
+          <tr>
+            <td><a href="#block-{{ blk.index }}" style="font-weight:700; color:var(--navy); text-decoration:none;">#{{ blk.index }}</a></td>
+            <td>
+              {% if blk.data.type == 'GENESIS' %}
+                <strong>Genesis Block</strong>
+              {% else %}
+                <strong>{{ blk.data.nomor_ijazah }}</strong> &mdash; {{ blk.data.nama }}
+              {% endif %}
+            </td>
+            <td class="mono">{{ blk.hash[:18] }}...</td>
+            <td><span class="badge {{ 'badge-valid' if rep.hash_match else 'badge-invalid' }}">{{ 'Cocok' if rep.hash_match else 'Berubah' }}</span></td>
+            <td><span class="badge {{ 'badge-valid' if rep.link_valid else 'badge-invalid' }}">{{ 'Utuh' if rep.link_valid else 'Putus' }}</span></td>
+            <td><span class="badge {{ 'badge-valid' if rep.signature_valid else 'badge-invalid' }}">{{ 'Sah' if rep.signature_valid else 'Palsu' }}</span></td>
+            <td><a href="#block-{{ blk.index }}" class="badge {{ 'badge-valid' if rep.valid else 'badge-invalid' }}" style="text-decoration:none;">{{ 'VALID' if rep.valid else 'TAMPERED' }}</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% for item in blocks_with_status %}
+  {% set blk = item.block %}
+  {% set rep = item.report %}
+
+  {% if not loop.first %}
+    <div class="chain-connector">
+      <span>&#8595; Terhubung ke previous_hash Blok #{{ blk.index - 1 }} ({{ 'COCOK' if rep.link_valid else 'TERPUTUS!' }}) &#8595;</span>
+    </div>
+  {% endif %}
+
+  <div id="block-{{ blk.index }}" class="block-card {{ 'block-valid' if rep.valid else 'block-invalid' }}">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+      <div>
+        <strong style="font-size:18px; color:var(--navy);">
+          Blok #{{ blk.index }}
+          {% if blk.data.type == 'GENESIS' %}
+            (Genesis Block)
+          {% else %}
+            &mdash; {{ blk.data.nomor_ijazah }} ({{ blk.data.nama }})
+          {% endif %}
+        </strong>
+        <div style="font-size:12.5px; color:var(--muted);">Timestamp: {{ blk.timestamp }} &bull; Nonce PoW: {{ blk.nonce }}</div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <span class="badge {{ 'badge-valid' if rep.valid else 'badge-invalid' }}">
+          {{ 'BLOK VALID' if rep.valid else 'BLOK RUSAK / TAMPERED' }}
+        </span>
+        {% if blk.data.type == 'IJAZAH' %}
+          <button
+            type="button"
+            class="btn btn-danger btn-sm"
+            data-index="{{ blk.index }}"
+            data-nama="{{ blk.data.nama }}"
+            data-ipk="{{ blk.data.ipk }}"
+            data-prodi="{{ blk.data.prodi }}"
+            data-nomor="{{ blk.data.nomor_ijazah }}"
+            onclick="openTamperModal(this)"
+          >
+            Simulasi Ubah Data (Tamper)
+          </button>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="checks-row">
+      <span class="badge {{ 'badge-valid' if rep.hash_match else 'badge-invalid' }}">1. Hash Integritas: {{ 'COCOK' if rep.hash_match else 'TIDAK COCOK' }}</span>
+      <span class="badge {{ 'badge-valid' if rep.pow_valid else 'badge-invalid' }}">2. Proof of Work: {{ 'VALID' if rep.pow_valid else 'GAGAL' }}</span>
+      <span class="badge {{ 'badge-valid' if rep.link_valid else 'badge-invalid' }}">3. Chain Link: {{ 'TERHUBUNG' if rep.link_valid else 'PUTUS' }}</span>
+      <span class="badge {{ 'badge-valid' if rep.signature_valid else 'badge-invalid' }}">4. Digital Signature: {{ 'SAH' if rep.signature_valid else 'PALSU / BERUBAH' }}</span>
+    </div>
+
+    {% if rep.errors %}
+    <div class="alert alert-danger" style="margin-top:8px;">
+      <strong>Temuan Audit Blok #{{ blk.index }}:</strong>
+      <ul style="padding-left:18px; margin-top:4px;">
+        {% for err in rep.errors %}
+          <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <div class="grid-2" style="margin-bottom:0; margin-top:12px;">
+      <div>
+        <div class="form-group">
+          <label>Isi Payload Data Blok</label>
+          <div class="hash-box" style="white-space:pre-wrap;">{{ blk.data | tojson(indent=2) }}</div>
+        </div>
+      </div>
+      <div>
+        <div class="form-group">
+          <label>Previous Hash</label>
+          <div class="hash-box">{{ blk.previous_hash }}</div>
+        </div>
+        <div class="form-group">
+          <label>Hash Tersimpan di Blok</label>
+          <div class="hash-box">{{ rep.stored_hash }}</div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Hash Hasil Hitung Ulang (SHA-256 Real-Time)</label>
+          <div class="hash-box" style="{{ 'border-color:#ef4444; background:#fef2f2; color:#991b1b;' if not rep.hash_match else '' }}">
+            {{ rep.recalculated_hash }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endfor %}
+
+<!-- Modal Simulasi Tamper -->
+<div id="tamperModal" class="modal-backdrop">
+  <div class="modal">
+    <h3>Simulasi Serangan Perubahan Data (Tampering)</h3>
+    <p style="font-size:13.5px; color:var(--muted); margin-bottom:14px;">
+      Aksi ini menyimulasikan pihak tidak berwenang mengubah data ijazah langsung di penyimpanan tanpa Private Key universitas maupun re-mining.
+    </p>
+    <form id="tamperForm" onsubmit="submitTamper(event)">
+      <input type="hidden" id="tamperIndex" name="block_index" />
+      <div class="form-group">
+        <label>Target Blok</label>
+        <div id="tamperBlockLabel" style="font-weight:700; color:var(--navy);"></div>
+      </div>
+      <div class="form-group">
+        <label for="tamperField">Pilih Field yang Dimanipulasi</label>
+        <select id="tamperField" name="field" class="form-control" onchange="prefillCurrentValue()">
+          <option value="ipk">IPK</option>
+          <option value="nama">Nama Lulusan</option>
+          <option value="prodi">Program Studi</option>
+          <option value="nomor_ijazah">Nomor Ijazah</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="tamperNewValue">Nilai Palsu / Hasil Manipulasi</label>
+        <input id="tamperNewValue" name="new_value" type="text" class="form-control" required />
+        <small id="tamperOldHint" style="color:var(--muted);"></small>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button type="button" class="btn btn-outline" onclick="closeTamperModal()">Batal</button>
+        <button type="submit" class="btn btn-danger">Ubah Data Secara Ilegal</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentDataset = {};
+
+function openTamperModal(btn) {
+  currentDataset = {
+    index: btn.dataset.index,
+    nama: btn.dataset.nama,
+    ipk: btn.dataset.ipk,
+    prodi: btn.dataset.prodi,
+    nomor_ijazah: btn.dataset.nomor
+  };
+  document.getElementById('tamperIndex').value = currentDataset.index;
+  document.getElementById('tamperBlockLabel').textContent = `Blok #${currentDataset.index} (${currentDataset.nomor_ijazah} - ${currentDataset.nama})`;
+  document.getElementById('tamperField').value = 'ipk';
+  prefillCurrentValue();
+  document.getElementById('tamperModal').classList.add('open');
+}
+
+function prefillCurrentValue() {
+  const field = document.getElementById('tamperField').value;
+  const oldVal = currentDataset[field] || '';
+  document.getElementById('tamperOldHint').textContent = `Nilai asli saat ini: "${oldVal}"`;
+  if (field === 'ipk') {
+    document.getElementById('tamperNewValue').value = '4.00';
+  } else {
+    document.getElementById('tamperNewValue').value = oldVal + ' (DIMANIPULASI)';
+  }
+}
+
+function closeTamperModal() {
+  document.getElementById('tamperModal').classList.remove('open');
+}
+
+async function submitTamper(e) {
+  e.preventDefault();
+  const payload = {
+    block_index: document.getElementById('tamperIndex').value,
+    field: document.getElementById('tamperField').value,
+    new_value: document.getElementById('tamperNewValue').value
+  };
+  const resp = await fetch('/api/tamper', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await resp.json();
+  if (data.ok) {
+    window.location.reload();
+  } else {
+    alert(data.error || 'Gagal melakukan simulasi tamper.');
+  }
+}
+</script>
+{% endblock %}
