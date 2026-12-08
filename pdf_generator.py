@@ -90,7 +90,7 @@ def generate_ijazah_pdf(ijazah_data: Dict[str, str], output_dir: str) -> Tuple[s
         draw_centered_at(width / 2, y, text, font, fill)
 
     # Header Universitas
-    draw_centered(95, "UNIVERSITAS TEKNOLOGI NUSANTARA", font_uni, navy)
+    draw_centered(95, "UNIVERSITAS JENDERAL SOEDIRMAN", font_uni, navy)
     draw_centered(145, "KEMENTERIAN PENDIDIKAN TINGGI, SAINS, DAN TEKNOLOGI", font_sub, muted)
     draw.line([(180, 186), (width - 180, 186)], fill=gold, width=3)
 

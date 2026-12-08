@@ -156,7 +156,7 @@ class IjazahBlockchain:
         genesis_data = {
             "type": "GENESIS",
             "system": "Sistem Verifikasi Keaslian Ijazah Digital Berbasis Blockchain",
-            "institution": "Universitas Teknologi Nusantara",
+            "institution": "Universitas Jenderal Soedirman",
             "message": "Genesis Block - Akar Integritas Rantai Ijazah",
         }
         signature = self._sign_data(genesis_data)
