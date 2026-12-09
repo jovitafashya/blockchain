@@ -22,7 +22,7 @@ CERT_DIR = os.path.join(BASE_DIR, "certificates")
 os.makedirs(CERT_DIR, exist_ok=True)
 
 app = Flask(__name__)
-app.secret_key = "ijazahchain-local-demo-secret-key"
+app.secret_key = "ijazah-blockchain-local-demo-secret-key"
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # Maks 16 MB
 
 bc = IjazahBlockchain(BASE_DIR, difficulty=3)

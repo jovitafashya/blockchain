@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{% block title %}IjazahChain - Verifikasi Keaslian Ijazah Blockchain{% endblock %}</title>
+  <title>{% block title %}Sistem Verifikasi Ijazah Blockchain{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <a href="{{ url_for('dashboard') }}" class="brand">
-        <div class="brand-badge">IC</div>
+        <div class="brand-badge">IJ</div>
         <div>
-          <div class="brand-title">IjazahChain</div>
+          <div class="brand-title">Ijazah</div>
           <div class="brand-sub">Sistem Keaslian Ijazah Berbasis Blockchain &bull; Universitas Jenderal Soedirman</div>
         </div>
       </a>
@@ -38,7 +38,7 @@
   </main>
 
   <footer class="footer">
-    IjazahChain &bull; Pengamanan Data Ijazah Menggunakan SHA-256 Hash Chaining, Proof of Work, dan ECDSA Digital Signature
+    Sistem Verifikasi Ijazah &bull; Pengamanan Data Ijazah Menggunakan SHA-256 Hash Chaining, Proof of Work, dan ECDSA Digital Signature
   </footer>
 
   {% block scripts %}{% endblock %}

@@ -1,4 +1,4 @@
-# IjazahChain — Sistem Verifikasi Keaslian Ijazah Berbasis Blockchain
+# Sistem Verifikasi Keaslian Ijazah Berbasis Blockchain (Universitas Jenderal Soedirman)
 
 Aplikasi web sistem keamanan data ijazah menggunakan **Custom Blockchain** dengan 3 lapis perlindungan kriptografi:
 1. **SHA-256 Hash Chaining** — Setiap blok mengikat hash seluruh isi data + `previous_hash` blok sebelumnya.
