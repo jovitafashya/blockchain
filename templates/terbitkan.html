@@ -36,7 +36,14 @@
         </div>
         <div class="form-group">
           <label for="prodi">Program Studi *</label>
-          <input id="prodi" name="prodi" type="text" class="form-control" placeholder="Contoh: Teknik Informatika" required />
+          <input id="prodi" name="prodi" type="text" list="prodi-list" class="form-control" placeholder="Contoh: Teknik Sipil / Teknik Elektro / Teknik Informatika" required />
+          <datalist id="prodi-list">
+            <option value="Teknik Informatika">
+            <option value="Teknik Elektro">
+            <option value="Teknik Sipil">
+            <option value="Teknik Industri">
+            <option value="Teknik Geologi">
+          </datalist>
         </div>
       </div>
 
